@@ -14,11 +14,21 @@ jobs:
         os: [ubuntu-latest, macos-latest]
         # Windows requires .exe installer, not source compilation
     runs-on: ${{ matrix.os }}
+    env:
+      # The plugin lists versions through the GitHub API, which rate-limits
+      # unauthenticated requests per IP (HTTP 403 on shared runners).
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install mise
         uses: jdx/mise-action@8418fedb1110381a0d3ba51a7a415d7c1b884550 # v5
+
+      # `vfox:<owner>/<repo>` would otherwise install the plugin from the default
+      # branch on GitHub, so a pull request would test the code on main instead
+      # of its own. Link the checkout under the name mise gives that plugin.
+      - name: Link plugin
+        run: mise plugins link --force "vfox-${GITHUB_REPOSITORY//\//-}" "$GITHUB_WORKSPACE"
 
       - name: List available versions
         run: mise ls-remote "vfox:${{ github.repository }}" | head -20
