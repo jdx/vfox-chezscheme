@@ -14,6 +14,10 @@ jobs:
         os: [ubuntu-latest, macos-latest]
         # Windows requires .exe installer, not source compilation
     runs-on: ${{ matrix.os }}
+    env:
+      # The plugin lists versions through the GitHub API, which rate-limits
+      # unauthenticated requests per IP (HTTP 403 on shared runners).
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

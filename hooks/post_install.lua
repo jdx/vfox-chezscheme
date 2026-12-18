@@ -1,6 +1,5 @@
 --- Called after extraction to compile Chez Scheme from source.
---- @param ctx table
---- @field ctx.rootPath string Installation root path
+--- @param ctx {rootPath: string}  (rootPath is the installation root path)
 function PLUGIN:PostInstall(ctx)
     local os_type = RUNTIME.osType
 
@@ -18,8 +17,23 @@ function PLUGIN:PostInstall(ctx)
     -- We need to run configure and make install
     print("Compiling Chez Scheme from source...")
 
-    -- Configure with install prefix
-    local configure_cmd = "cd " .. root_path .. " && ./configure --installprefix=" .. root_path
+    -- Configure with install prefix.
+    --
+    -- CFLAGS+= appends to configure's default CFLAGS (and to the CC_FOR_BUILD
+    -- derived from them that compiles the bundled zuo build tool). Chez Scheme
+    -- 10.0.0 and 10.1.0 bundle a zuo whose `zuo_signal_received()` handler is
+    -- declared without parameters. GCC 15 defaults to C23, where `()` means
+    -- `(void)`, so assigning it to `sa_handler` is an incompatible-pointer-types
+    -- error. Upstream fixed it in 10.2.0; the flag turns the error back into the
+    -- warning older compilers gave and is harmless for newer versions.
+    --
+    -- --disable-x11 skips the X11 clipboard support of the expeditor, which
+    -- otherwise needs the X11 headers (libx11-dev) that most machines lack.
+    local configure_cmd = "cd "
+        .. root_path
+        .. " && ./configure --installprefix="
+        .. root_path
+        .. " --disable-x11 CFLAGS+=-Wno-incompatible-pointer-types"
     print("Running: " .. configure_cmd)
     local result = os.execute(configure_cmd)
     if result ~= 0 and result ~= true then
