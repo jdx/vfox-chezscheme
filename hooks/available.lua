@@ -1,23 +1,11 @@
 local http = require("http")
 local json = require("json")
 
---- Headers for api.github.com requests. Unauthenticated requests share a low
---- per-IP rate limit (shared CI runners hit it and get HTTP 403), so send a
---- token when one is available.
-local function github_headers()
-    local headers = {
-        ["Accept"] = "application/vnd.github+json",
-    }
-    local token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
-    if token and token ~= "" then
-        headers["Authorization"] = "Bearer " .. token
-    end
-    return headers
-end
-
 --- Map of release tag -> published_at (RFC 3339) from GitHub releases.
 --- Tags without a published release are simply absent (no date reported).
 local function release_dates(headers)
+    local http = require("http")
+    local json = require("json")
     local dates = {}
     for page = 1, 5 do
         local resp, err = http.try_get({
@@ -48,12 +36,10 @@ end
 --- @return table Available versions
 function PLUGIN:Available(ctx)
     local results = {}
-    local headers = github_headers()
 
     -- Fetch releases from GitHub API (tags show up as releases)
     local resp, err = http.get({
         url = "https://api.github.com/repos/cisco/ChezScheme/tags?per_page=100",
-        headers = headers,
     })
 
     if err ~= nil then
@@ -64,7 +50,7 @@ function PLUGIN:Available(ctx)
         error("Failed to fetch versions: HTTP " .. resp.status_code)
     end
 
-    local dates = release_dates(headers)
+    local dates = release_dates()
     local tags = json.decode(resp.body)
 
     for _, tag in ipairs(tags) do
